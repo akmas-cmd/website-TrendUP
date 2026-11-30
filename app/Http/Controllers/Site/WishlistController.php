@@ -13,18 +13,27 @@ class WishlistController extends Controller
 {
     public function index(Request $request): View
     {
-        $wishlistData = Wishlist::with('product.category')
+        $wishlistData = Wishlist::with([
+            'product' => fn ($q) => $q
+                ->with('category')
+                ->withAvg('reviews', 'rating')
+                ->withCount('reviews'),
+        ])
             ->where('user_id', $request->user()->id)
             ->latest()
             ->get()
+            ->filter(fn ($w) => $w->product)
             ->map(fn ($w) => [
                 'id' => $w->product->id,
                 'name' => $w->product->name,
-                'cat' => $w->product->category->key,
+                'cat' => $w->product->category?->key ?? '',
                 'price' => $w->product->price,
                 'badge' => $w->product->badge ?? '',
+                'stock' => $w->product->stock,
                 'icon' => $w->product->icon,
                 'img' => $w->product->image,
+                'rating' => $w->product->reviews_avg_rating ? round($w->product->reviews_avg_rating, 1) : 0,
+                'reviewCount' => $w->product->reviews_count,
             ])->values();
 
         return view('site.wishlist', [

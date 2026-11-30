@@ -348,30 +348,24 @@ function productCard(p){
   const rating = p.rating || 0;
   return `
     <div class="col-6 col-md-4 col-lg-3">
-      <div class="product-card" style="position:relative;">
-        <div class="product-img" style="cursor:pointer;" onclick="goToDetail(${p.id})">
+      <div class="product-card" style="position:relative;cursor:pointer;" onclick="goToDetail(${p.id})">
+        <div class="product-img">
           ${badgeHtml}
           ${imgHtml}
         </div>
-        <button class="wishlist-toggle-btn ${wished ? 'active' : ''}" onclick="toggleWishlist(${p.id}, this)" title="Wishlist" style="position:absolute;top:10px;right:10px;width:36px;height:36px;border-radius:50%;border:none;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.15);z-index:2;">
+        <button class="wishlist-toggle-btn ${wished ? 'active' : ''}" onclick="event.stopPropagation(); toggleWishlist(${p.id}, this)" title="Wishlist" style="position:absolute;top:10px;right:10px;width:36px;height:36px;border-radius:50%;border:none;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.15);z-index:2;">
           <i class="${wished ? 'fa-solid' : 'fa-regular'} fa-heart" style="color:${wished ? '#e0245e' : '#333'};"></i>
         </button>
         <div class="product-info">
           <div class="product-cat">${catLabel(p.cat)}</div>
-          <div class="product-name" style="cursor:pointer;" onclick="goToDetail(${p.id})">${p.name}</div>
+          <div class="product-name">${p.name}</div>
           <div class="rating-row">
             <span class="stars">${starsHtml(rating)}</span>
             <span class="rating-text">${rating.toFixed(1)}${p.reviewCount ? ` (${p.reviewCount})` : ''}</span>
           </div>
           <div class="product-price">${formatRupiah(p.price)}</div>
-          <div class="stock-row" style="font-size:12px;font-weight:600;margin:2px 0 4px;color:${p.stock > 0 ? 'var(--cool-gray)' : '#e0245e'};">
+          <div class="stock-row" style="font-size:11.5px;font-weight:600;margin:4px 0 0;color:${p.stock > 0 ? 'var(--cool-gray)' : '#e0245e'};">
             ${p.stock > 0 ? `Stok: ${p.stock}` : 'Stok habis'}
-          </div>
-          <div class="d-flex gap-2 product-actions">
-            <button class="btn-addcart" style="flex:1;width:auto;" onclick="goToDetail(${p.id})">${I18N.viewDetail}</button>
-            <button class="btn-cart-icon" onclick="addToCart(${p.id})" title="${I18N.addToCart}" ${p.stock <= 0 ? 'disabled style="opacity:.4;cursor:not-allowed;"' : ''}>
-              <i class="fa-solid fa-cart-shopping"></i>
-            </button>
           </div>
         </div>
       </div>

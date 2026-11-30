@@ -87,8 +87,8 @@
       <div class="divider-or">{{ __('site.or_continue_with') }}</div>
 
       <div class="social-login">
-        <button class="btn-social"><i class="fa-brands fa-google"></i> Google</button>
-        <button class="btn-social"><i class="fa-brands fa-facebook"></i> Facebook</button>
+        <a href="{{ route('social.redirect', 'google') }}" class="btn-social text-decoration-none"><i class="fa-brands fa-google"></i> Google</a>
+        <a href="{{ route('social.redirect', 'facebook') }}" class="btn-social text-decoration-none"><i class="fa-brands fa-facebook"></i> Facebook</a>
       </div>
     </div>
   </div>

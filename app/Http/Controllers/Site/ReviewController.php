@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Site;
 
 use App\Http\Controllers\Controller;
+use App\Models\Order;
 use App\Models\Product;
 use App\Models\Review;
 use Illuminate\Http\RedirectResponse;
@@ -22,6 +23,20 @@ class ReviewController extends Controller
      */
     public function store(Request $request, Product $product): RedirectResponse
     {
+        $redirectTarget = $request->input('redirect_to') === 'profile'
+            ? route('profile').'#tab-orders'
+            : route('product.detail', ['id' => $product->id]).'#tab-review';
+
+        $hasPurchased = Order::where('user_id', $request->user()->id)
+            ->where('status', 'completed')
+            ->whereHas('items', fn ($q) => $q->where('product_id', $product->id))
+            ->exists();
+
+        if (! $hasPurchased) {
+            return redirect($redirectTarget)
+                ->withErrors(['rating' => 'Hanya pelanggan yang sudah membeli produk ini yang dapat memberikan ulasan.']);
+        }
+
         $validated = $request->validate([
             'rating' => ['required', 'integer', 'min:1', 'max:5'],
             'comment' => ['nullable', 'string', 'max:1000'],
@@ -56,7 +71,7 @@ class ReviewController extends Controller
         $newVideo = $request->file('video');
 
         if ($kept->where('type', 'image')->count() + count($newPhotos) > self::MAX_PHOTOS) {
-            return redirect(route('product.detail', ['id' => $product->id]).'#tab-review')
+            return redirect($redirectTarget)
                 ->withInput()
                 ->withErrors(['photos' => __('site.pd_review_err_photos_max')]);
         }
@@ -88,7 +103,7 @@ class ReviewController extends Controller
             Review::deleteMediaFile($path);
         }
 
-        return redirect(route('product.detail', ['id' => $product->id]).'#tab-review')
+        return redirect($redirectTarget)
             ->with('review_success', 'Terima kasih! Ulasan kamu berhasil disimpan.');
     }
 

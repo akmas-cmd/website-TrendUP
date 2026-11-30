@@ -18,6 +18,7 @@ use App\Http\Controllers\Site\ProductController;
 use App\Http\Controllers\Site\ProfilePageController;
 use App\Http\Controllers\Site\ReviewController;
 use App\Http\Controllers\Site\ShopController;
+use App\Http\Controllers\Site\SocialAuthController;
 use App\Http\Controllers\Site\TrackingController;
 use App\Http\Controllers\Site\WishlistController;
 use Illuminate\Support\Facades\Route;
@@ -67,6 +68,13 @@ Route::post('/login', [AuthPageController::class, 'login'])->name('login.submit'
 Route::get('/register', [AuthPageController::class, 'showRegister'])->name('register');
 Route::post('/register', [AuthPageController::class, 'register'])->name('register.submit');
 
+Route::get('/auth/{provider}', [SocialAuthController::class, 'redirect'])
+    ->whereIn('provider', ['google', 'facebook'])
+    ->name('social.redirect');
+Route::get('/auth/{provider}/callback', [SocialAuthController::class, 'callback'])
+    ->whereIn('provider', ['google', 'facebook'])
+    ->name('social.callback');
+
 Route::post('/logout', [AuthPageController::class, 'logout'])->name('logout');
 
 /*
@@ -79,6 +87,9 @@ Route::post('/logout', [AuthPageController::class, 'logout'])->name('logout');
 Route::middleware('auth')->group(function () {
     Route::get('/checkout', [CheckoutController::class, 'index'])->name('checkout');
     Route::post('/checkout', [CheckoutController::class, 'store'])->name('checkout.store');
+    Route::get('/checkout/provinces', [CheckoutController::class, 'provinces'])->name('checkout.provinces');
+    Route::get('/checkout/cities/{province}', [CheckoutController::class, 'cities'])->name('checkout.cities');
+    Route::post('/checkout/shipping-cost', [CheckoutController::class, 'shippingCost'])->name('checkout.shipping-cost');
     Route::get('/order-success/{order}', [CheckoutController::class, 'success'])->name('checkout.success');
 
     Route::get('/wishlist', [WishlistController::class, 'index'])->name('wishlist');

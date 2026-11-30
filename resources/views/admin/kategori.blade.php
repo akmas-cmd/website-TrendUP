@@ -70,7 +70,7 @@
     </div>
 
     <div class="content-pad">
-      <div class="filter-bar" style="background:var(--white);border:2px solid var(--jet);border-radius:16px;padding:16px 20px;margin-bottom:22px;">
+      <div class="filter-bar" style="background:var(--white);border:none;border-radius:16px;padding:16px 20px;margin-bottom:22px;box-shadow:0 2px 12px rgba(0,0,0,0.04);">
         <input type="text" class="search-input-admin" id="searchInput" placeholder="Cari nama kategori..." style="width:100%;border:2px solid var(--soft-gray);border-radius:10px;padding:10px 16px;font-size:13px;outline:none;">
       </div>
       <div class="row g-3" id="categoryGrid"></div>
@@ -136,7 +136,7 @@ let categories = @json($categoriesData);
 let editingId = null;
 let deletingId = null;
 let currentPage = 1;
-const pageSize = 7;
+const pageSize = 8;
 
 function slugify(text){
   return text.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");

@@ -95,16 +95,22 @@ class DashboardController extends Controller
     {
         $days = collect(range(6, 0))->map(fn ($i) => $now->copy()->subDays($i)->startOfDay());
 
-        $totalsByDate = Order::where('status', 'completed')
+        $ordersByDate = Order::where('status', 'completed')
             ->where('created_at', '>=', $days->first())
             ->get()
-            ->groupBy(fn (Order $o) => $o->created_at->format('Y-m-d'))
-            ->map(fn ($group) => (int) $group->sum('total'));
+            ->groupBy(fn (Order $o) => $o->created_at->format('Y-m-d'));
 
-        return $days->map(fn (Carbon $d) => [
-            'day' => $d->translatedFormat('D'),
-            'value' => $totalsByDate[$d->format('Y-m-d')] ?? 0,
-        ])->values();
+        return $days->map(function (Carbon $d) use ($ordersByDate) {
+            $key = $d->format('Y-m-d');
+            $group = $ordersByDate->get($key, collect());
+
+            return [
+                'day' => $d->translatedFormat('D'),
+                'dateLabel' => $d->translatedFormat('l, j M Y'),
+                'value' => (int) $group->sum('total'),
+                'orders' => $group->count(),
+            ];
+        })->values();
     }
 
     private function buildLowStock(): Collection

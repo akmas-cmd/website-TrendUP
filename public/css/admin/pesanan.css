@@ -46,8 +46,9 @@ a{text-decoration:none;}
 .status-tab.active .count{background:var(--lime);color:var(--jet);}
 
 .filter-bar{
-  background:var(--white);border:2px solid var(--jet);border-radius:16px;
+  background:var(--white);border:none;border-radius:16px;
   padding:16px 20px;display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:22px;
+  box-shadow:0 2px 12px rgba(0,0,0,0.04);
 }
 .search-input-admin{
   flex:1;min-width:220px;border:2px solid var(--soft-gray);border-radius:10px;
@@ -56,7 +57,7 @@ a{text-decoration:none;}
 .search-input-admin:focus{border-color:var(--jet);}
 
 /* ===== TABLE ===== */
-.panel{background:var(--white);border:2px solid var(--jet);border-radius:18px;padding:0;overflow:hidden;}
+.panel{background:var(--white);border:none;border-radius:18px;padding:0;overflow:hidden;box-shadow:0 2px 12px rgba(0,0,0,0.04);}
 .table-trendup{width:100%;border-collapse:collapse;}
 .table-trendup thead th{
   text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--cool-gray);

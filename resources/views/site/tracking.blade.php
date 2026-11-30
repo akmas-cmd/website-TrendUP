@@ -110,6 +110,7 @@
         <div class="address-row"><i class="fa-solid fa-user"></i><span id="rName"></span></div>
         <div class="address-row"><i class="fa-solid fa-phone"></i><span id="rPhone"></span></div>
         <div class="address-row"><i class="fa-solid fa-location-dot"></i><span id="rAddress"></span></div>
+        <div class="address-row" id="rCourierRow" style="display:none;"><i class="fa-solid fa-truck-fast"></i><span id="rCourier"></span></div>
       </div>
 
     </div>
@@ -266,6 +267,14 @@ function trackOrder(){
     document.getElementById("rName").textContent = order.name;
     document.getElementById("rPhone").textContent = order.phone;
     document.getElementById("rAddress").textContent = order.address;
+
+    const courierRow = document.getElementById("rCourierRow");
+    if(order.courier){
+      document.getElementById("rCourier").textContent = "Ekspedisi: " + order.courier;
+      courierRow.style.display = "flex";
+    } else {
+      courierRow.style.display = "none";
+    }
   })
   .catch(() => {
     btn.disabled = false;

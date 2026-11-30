@@ -124,6 +124,8 @@
             <div class="detail-section-label">Info Pesanan</div>
             <div class="buyer-info-row"><span class="label">Tanggal</span><span class="value" id="dDate"></span></div>
             <div class="buyer-info-row"><span class="label">Pembayaran</span><span class="value" id="dPayment"></span></div>
+            <div class="buyer-info-row"><span class="label">Ekspedisi/Kurir</span><span class="value" id="dCourier"></span></div>
+            <div class="buyer-info-row"><span class="label">Ongkos Kirim</span><span class="value" id="dShippingFee"></span></div>
             <div class="buyer-info-row"><span class="label">Status Saat Ini</span><span class="value" id="dStatusCurrent"></span></div>
           </div>
         </div>
@@ -265,6 +267,8 @@ function openDetail(id){
   document.getElementById("dAddress").textContent = o.address;
   document.getElementById("dDate").textContent = o.date;
   document.getElementById("dPayment").textContent = o.payment;
+  document.getElementById("dCourier").textContent = o.courier || "-";
+  document.getElementById("dShippingFee").textContent = formatRupiah(o.shipping_fee || 0);
   document.getElementById("dStatusCurrent").innerHTML = `<span class="status-badge ${statusClassMap[o.status]}">${o.status}</span>`;
   document.getElementById("dStatusSelect").value = o.status;
 

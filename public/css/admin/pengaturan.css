@@ -37,7 +37,8 @@ a{text-decoration:none;}
 
 .settings-layout{display:flex;gap:26px;align-items:flex-start;}
 .settings-tabs{
-  width:220px;flex-shrink:0;background:var(--white);border:2px solid var(--jet);border-radius:16px;padding:10px;position:sticky;top:100px;
+  width:220px;flex-shrink:0;background:var(--white);border:none;border-radius:16px;padding:10px;position:sticky;top:100px;
+  box-shadow:0 2px 12px rgba(0,0,0,0.04);
 }
 .settings-tab-btn{
   display:flex;align-items:center;gap:12px;width:100%;text-align:left;
@@ -50,8 +51,8 @@ a{text-decoration:none;}
 
 .settings-panel{flex:1;min-width:0;}
 .settings-section{
-  background:var(--white);border:2px solid var(--jet);border-radius:18px;padding:30px;margin-bottom:22px;
-  display:none;
+  background:var(--white);border:none;border-radius:18px;padding:30px;margin-bottom:22px;
+  display:none;box-shadow:0 2px 12px rgba(0,0,0,0.04);
 }
 .settings-section.active{display:block;}
 .settings-section h3{font-size:20px;margin-bottom:6px;}
@@ -72,7 +73,7 @@ a{text-decoration:none;}
 .logo-preview-box img{width:100%;height:100%;object-fit:contain;}
 
 .bank-card{
-  border:2px solid var(--jet);border-radius:14px;padding:18px;display:flex;align-items:center;gap:16px;margin-bottom:14px;
+  background:var(--soft-gray);border:none;border-radius:14px;padding:18px;display:flex;align-items:center;gap:16px;margin-bottom:14px;
 }
 .bank-icon{width:44px;height:44px;background:var(--jet);color:var(--lime);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;}
 .bank-name{font-weight:800;font-size:14px;}

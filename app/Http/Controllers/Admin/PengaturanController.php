@@ -27,6 +27,9 @@ class PengaturanController extends Controller
         'ongkir_default' => 15000,
         'min_gratis_ongkir' => 150000,
         'estimasi_pengiriman' => '1-3 hari kerja',
+        'rajaongkir_api_key' => '',
+        'rajaongkir_origin_city_id' => 256,
+        'rajaongkir_origin_city_name' => 'Kota Malang',
     ];
 
     private const NOTIFIKASI_DEFAULTS = [
@@ -82,10 +85,13 @@ class PengaturanController extends Controller
             'ongkir_default' => ['required', 'integer', 'min:0'],
             'min_gratis_ongkir' => ['required', 'integer', 'min:0'],
             'estimasi_pengiriman' => ['required', 'string', 'max:255'],
+            'rajaongkir_api_key' => ['nullable', 'string', 'max:255'],
+            'rajaongkir_origin_city_id' => ['nullable', 'integer'],
+            'rajaongkir_origin_city_name' => ['nullable', 'string', 'max:255'],
         ]);
 
         foreach ($validated as $key => $value) {
-            Setting::set($key, $value);
+            Setting::set($key, $value ?? '');
         }
 
         return response()->json([

@@ -124,8 +124,8 @@
           </div>
 
           <div class="settings-section" id="tab-pengiriman">
-            <h3>Pengiriman</h3>
-            <p class="desc">Atur biaya kirim default dan syarat gratis ongkir.</p>
+            <h3>Pengiriman & RajaOngkir</h3>
+            <p class="desc">Atur biaya kirim default dan integrasi API RajaOngkir untuk hitung ongkir otomatis.</p>
 
             <div class="form-row">
               <div>
@@ -138,10 +138,34 @@
               </div>
             </div>
             <div class="mb-field">
-              <label class="form-label-trendup">Estimasi Waktu Pengiriman</label>
+              <label class="form-label-trendup">Estimasi Waktu Pengiriman Default</label>
               <input type="text" class="form-control-trendup" id="fEstimasi" value="{{ $pengiriman['estimasi_pengiriman'] }}">
             </div>
-            <button class="btn-save" onclick="savePengiriman()">Simpan Perubahan</button>
+
+            <hr style="border-color:var(--soft-gray);margin:24px 0;">
+
+            <h5 style="font-weight:800;font-size:15px;margin-bottom:6px;"><i class="fa-solid fa-bolt me-1" style="color:var(--jet);"></i> Konfigurasi RajaOngkir API</h5>
+            <p class="desc mb-3">Masukkan API Key RajaOngkir untuk mengaktifkan perhitungan tarif kurir otomatis (JNE, POS, TIKI) secara live.</p>
+
+            <div class="mb-field">
+              <label class="form-label-trendup">RajaOngkir API Key</label>
+              <input type="text" class="form-control-trendup" id="fRajaOngkirKey" value="{{ $pengiriman['rajaongkir_api_key'] ?? config('rajaongkir.api_key') }}" placeholder="Contoh: 84a7e94... (bisa didapatkan di rajaongkir.com)">
+              <small class="text-muted" style="font-size:12px;">Daftar gratis di <a href="https://rajaongkir.com" target="_blank" style="text-decoration:underline;">rajaongkir.com</a> untuk mendapatkan Starter API Key.</small>
+            </div>
+
+            <div class="form-row">
+              <div>
+                <label class="form-label-trendup">ID Kota Asal Pengiriman (Origin)</label>
+                <input type="number" class="form-control-trendup" id="fOriginCityId" value="{{ $pengiriman['rajaongkir_origin_city_id'] ?? config('rajaongkir.origin_city_id', 256) }}">
+                <small class="text-muted" style="font-size:12px;">Default 256 untuk Kota Malang (sesuai toko TrendUp).</small>
+              </div>
+              <div>
+                <label class="form-label-trendup">Nama Kota Asal</label>
+                <input type="text" class="form-control-trendup" id="fOriginCityName" value="{{ $pengiriman['rajaongkir_origin_city_name'] ?? config('rajaongkir.origin_city_name', 'Kota Malang') }}">
+              </div>
+            </div>
+
+            <button class="btn-save mt-3" onclick="savePengiriman()">Simpan Pengaturan Pengiriman</button>
           </div>
 
           <div class="settings-section" id="tab-pembayaran">
@@ -363,6 +387,9 @@ async function savePengiriman(){
         ongkir_default: document.getElementById("fOngkir").value,
         min_gratis_ongkir: document.getElementById("fMinGratis").value,
         estimasi_pengiriman: document.getElementById("fEstimasi").value,
+        rajaongkir_api_key: document.getElementById("fRajaOngkirKey") ? document.getElementById("fRajaOngkirKey").value : "",
+        rajaongkir_origin_city_id: document.getElementById("fOriginCityId") ? document.getElementById("fOriginCityId").value : 256,
+        rajaongkir_origin_city_name: document.getElementById("fOriginCityName") ? document.getElementById("fOriginCityName").value : "Kota Malang",
       }),
     });
     const data = await res.json();

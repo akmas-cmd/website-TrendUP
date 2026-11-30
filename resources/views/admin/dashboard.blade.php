@@ -81,7 +81,7 @@
       <!-- ===== STAT CARDS ===== -->
       <div class="row g-3 mb-4">
         <div class="col-6 col-lg-3">
-          <div class="stat-card accent">
+          <div class="stat-card">
             <div class="stat-icon"><i class="fa-solid fa-box-open"></i></div>
             <div class="stat-label">Total Produk</div>
             <div class="stat-value">{{ $statProduk['total'] }}</div>
@@ -128,14 +128,8 @@
               <h3>Penjualan 7 Hari Terakhir</h3>
               <a href="{{ route('admin.laporan') }}" class="panel-link">Lihat Semua</a>
             </div>
-            <div class="chart-bars">
-              @php $maxVal = max(1, $salesChartData->max('value')); @endphp
-              @foreach($salesChartData as $d)
-                <div class="chart-bar-col">
-                  <div class="chart-bar" style="height:{{ (int) round($d['value'] / $maxVal * 140) }}px;" title="Rp {{ number_format($d['value'], 0, ',', '.') }}"></div>
-                  <div class="chart-bar-label">{{ $d['day'] }}</div>
-                </div>
-              @endforeach
+            <div class="chart-canvas-wrap">
+              <canvas id="dashboardSalesChart"></canvas>
             </div>
           </div>
         </div>
@@ -241,9 +235,122 @@
   </div>
 </div>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script>
 const today = new Date();
 document.getElementById("todayDate").textContent = today.toLocaleDateString("id-ID", {weekday:'long', day:'numeric', month:'long', year:'numeric'});
+
+const salesChartData = @json($salesChartData);
+
+function formatCompactRupiah(num){
+  if(num >= 1000000000){
+    const v = (num / 1000000000).toFixed(1).replace(/\.0$/, "").replace(".", ",");
+    return "Rp " + v + "M";
+  }
+  if(num >= 1000000){
+    const v = (num / 1000000).toFixed(1).replace(/\.0$/, "").replace(".", ",");
+    return "Rp " + v + "jt";
+  }
+  if(num >= 1000){
+    return "Rp " + Math.round(num / 1000) + "rb";
+  }
+  return "Rp " + num;
+}
+
+const salesCanvas = document.getElementById("dashboardSalesChart");
+if(salesCanvas && typeof window.Chart !== "undefined"){
+  const ctx = salesCanvas.getContext("2d");
+  const maxVal = Math.max(...salesChartData.map(d => Number(d.value) || 0), 0);
+
+  const areaGradient = ctx.createLinearGradient(0, 0, 0, 215);
+  areaGradient.addColorStop(0, "rgba(198, 255, 0, 0.35)");
+  areaGradient.addColorStop(1, "rgba(198, 255, 0, 0.02)");
+
+  new Chart(ctx, {
+    type: "line",
+    data: {
+      labels: salesChartData.map(d => d.day),
+      datasets: [{
+        label: "Penjualan",
+        data: salesChartData.map(d => Number(d.value) || 0),
+        borderColor: "#111111",
+        borderWidth: 3,
+        backgroundColor: areaGradient,
+        fill: true,
+        tension: 0.35,
+        pointBackgroundColor: "#C6FF00",
+        pointBorderColor: "#111111",
+        pointBorderWidth: 2,
+        pointRadius: 5,
+        pointHoverRadius: 7,
+        pointHoverBackgroundColor: "#111111",
+        pointHoverBorderColor: "#C6FF00",
+        pointHoverBorderWidth: 2,
+      }],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: {
+        mode: "index",
+        intersect: false,
+      },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: "#111111",
+          titleColor: "#C6FF00",
+          bodyColor: "#FFFFFF",
+          padding: 12,
+          cornerRadius: 12,
+          displayColors: false,
+          titleFont: { family: "'Work Sans', sans-serif", size: 12, weight: "700" },
+          bodyFont: { family: "'Work Sans', sans-serif", size: 12, weight: "500" },
+          callbacks: {
+            title(items){
+              const idx = items[0]?.dataIndex ?? 0;
+              return salesChartData[idx]?.dateLabel || salesChartData[idx]?.day || "";
+            },
+            label(context){
+              const item = salesChartData[context.dataIndex];
+              if(!item) return "";
+              const totalText = "Rp " + Math.round(item.value).toLocaleString("id-ID");
+              return [
+                `Pendapatan: ${totalText}`,
+                `Pesanan: ${item.orders ?? 0} transaksi`,
+              ];
+            },
+          },
+        },
+      },
+      scales: {
+        x: {
+          grid: { display: false },
+          border: { display: false },
+          ticks: {
+            color: "#8A8A8A",
+            font: { family: "'Work Sans', sans-serif", size: 11, weight: "700" },
+          },
+        },
+        y: {
+          beginAtZero: true,
+          suggestedMax: maxVal === 0 ? 100000 : undefined,
+          border: { display: false },
+          grid: { color: "rgba(17, 17, 17, 0.06)" },
+          ticks: {
+            maxTicksLimit: 5,
+            precision: 0,
+            color: "#8A8A8A",
+            font: { family: "'Work Sans', sans-serif", size: 11, weight: "600" },
+            callback(val){
+              return formatCompactRupiah(val);
+            },
+          },
+        },
+      },
+    },
+  });
+}
 </script>
 </body>
 </html>

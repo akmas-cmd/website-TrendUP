@@ -255,69 +255,6 @@
               <p class="review-empty">{{ __('site.pd_review_empty') }}</p>
             @endforelse
           </div>
-
-          @auth
-            <div class="review-form-box">
-              <h5>{{ $myReview ? __('site.pd_review_edit_title') : __('site.pd_review_add_title') }}</h5>
-              <form method="POST" action="{{ route('review.store', $product) }}" id="reviewForm" enctype="multipart/form-data">
-                @csrf
-                <div class="review-star-input">
-                  @for ($i = 5; $i >= 1; $i--)
-                    <input type="radio" name="rating" id="star{{ $i }}" value="{{ $i }}" {{ old('rating', $myReview->rating ?? 0) == $i ? 'checked' : '' }} required>
-                    <label for="star{{ $i }}"><i class="fa-solid fa-star"></i></label>
-                  @endfor
-                </div>
-                <textarea name="comment" placeholder="{{ __('site.pd_review_placeholder') }}">{{ old('comment', $myReview->comment ?? '') }}</textarea>
-
-                <div class="review-media-upload">
-                  <div class="review-media-label">{{ __('site.pd_review_media_title') }}</div>
-
-                  @if ($myReview && !empty($myReview->media))
-                    <div class="review-media-label sub">{{ __('site.pd_review_current_media') }}</div>
-                    <div class="review-existing-list">
-                      @foreach ($myReview->media as $item)
-                        <label class="review-existing-item" data-type="{{ $item['type'] }}">
-                          @if ($item['type'] === 'video')
-                            <video src="{{ $item['path'] }}#t=0.1" preload="metadata" muted playsinline></video>
-                            <span class="review-media-play"><i class="fa-solid fa-play"></i></span>
-                          @else
-                            <img src="{{ $item['path'] }}" alt="">
-                          @endif
-                          <span class="review-existing-remove">
-                            <input type="checkbox" name="remove_media[]" value="{{ $item['path'] }}" @checked(in_array($item['path'], (array) old('remove_media', []), true))>
-                            {{ __('site.pd_review_remove') }}
-                          </span>
-                        </label>
-                      @endforeach
-                    </div>
-                  @endif
-
-                  <div class="review-media-actions">
-                    <label class="review-media-btn" for="reviewPhotos"><i class="fa-solid fa-camera"></i> {{ __('site.pd_review_add_photo') }}</label>
-                    <label class="review-media-btn" for="reviewVideo"><i class="fa-solid fa-video"></i> {{ __('site.pd_review_add_video') }}</label>
-                    <input type="file" class="review-file-input" id="reviewPhotos" name="photos[]" accept="image/jpeg,image/png,image/webp" multiple>
-                    <input type="file" class="review-file-input" id="reviewVideo" name="video" accept="video/mp4,video/webm,video/quicktime">
-                  </div>
-
-                  <div class="review-media-preview" id="reviewMediaPreview"></div>
-                  <p class="review-media-hint">{{ __('site.pd_review_media_hint') }}</p>
-
-                  @php($mediaErrors = collect($errors->get('photos'))->merge(collect($errors->get('photos.*'))->flatten())->merge($errors->get('video'))->unique()->values())
-                  <div class="review-media-error" id="reviewMediaError" @if ($mediaErrors->isEmpty()) hidden @endif>{{ $mediaErrors->implode(' ') }}</div>
-                </div>
-                @error('rating')
-                  <div class="text-danger mt-2" style="font-size:12px;">{{ $message }}</div>
-                @enderror
-                <button type="submit" class="btn-addcart-main mt-3" id="reviewSubmitBtn" style="border-radius:999px;">
-                  <i class="fa-solid fa-paper-plane"></i> {{ $myReview ? __('site.pd_review_update_btn') : __('site.pd_review_submit_btn') }}
-                </button>
-              </form>
-            </div>
-          @else
-            <div class="review-login-prompt">
-              {{ __('site.pd_review_login_prompt') }} <a href="{{ route('login') }}">{{ __('site.nav_login') }}</a>
-            </div>
-          @endauth
         </div>
       </div>
     </div>

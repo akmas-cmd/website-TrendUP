@@ -16,7 +16,22 @@
   <div class="container d-flex align-items-center justify-content-between flex-wrap gap-3">
     <a href="{{ route('home') }}" class="brand-logo">TREND<span>UP</span></a>
 
+    <div class="nav-links d-none d-lg-flex">
+      <a href="{{ route('home') }}">{{ __('site.nav_home') }}</a>
+      <a href="{{ route('shop') }}">{{ __('site.nav_shop') }}</a>
+      <a href="{{ route('home') }}#categories">{{ __('site.nav_categories') }}</a>
+      <a href="{{ route('contact') }}" class="active">{{ __('site.nav_contact') }}</a>
+    </div>
+
     <div class="d-flex align-items-center gap-3">
+      <a href="{{ route('wishlist') }}" class="icon-btn" style="text-decoration:none;">
+        <i class="fa-solid fa-heart"></i>
+      </a>
+      <a href="{{ route('cart') }}" class="icon-btn" style="text-decoration:none;">
+        <i class="fa-solid fa-cart-shopping"></i>
+        <span class="cart-count" id="cartCount">0</span>
+      </a>
+
       <!-- Language switcher -->
       <div class="lang-switch-toggle">
         <a href="{{ route('lang.switch', 'id') }}" class="lang-switch-option {{ app()->getLocale() === 'id' ? 'active' : '' }}">ID</a>
@@ -201,6 +216,11 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.3/js/bootstrap.bundle.min.js"></script>
 <script>
+const cart = JSON.parse(localStorage.getItem("trendup_cart") || "[]");
+const cartCountEl = document.getElementById("cartCount");
+if(cartCountEl){
+  cartCountEl.textContent = cart.reduce((a, b) => a + (Number(b.qty) || 0), 0);
+}
 </script>
 </body>
 </html>

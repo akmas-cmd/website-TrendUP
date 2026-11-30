@@ -9,6 +9,8 @@
 <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Work+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link href="{{ asset('css/checkout.css') }}" rel="stylesheet">
+<!-- Midtrans Snap SDK -->
+<script src="{{ $snapUrl ?? config('midtrans.snap_url') }}" data-client-key="{{ $clientKey ?? config('midtrans.client_key') }}"></script>
 </head>
 <body>
 
@@ -27,7 +29,7 @@
 <div class="page-header">
   <div class="container">
     <div class="breadcrumb-trendup">
-      <a href="{{ route('home') }}">{{ __('site.nav_home') }}</a> / <a href="#">{{ __('site.breadcrumb_cart') }}</a> / <span class="current">{{ __('site.checkout_title') }}</span>
+      <a href="{{ route('home') }}">{{ __('site.nav_home') }}</a> / <a href="{{ route('cart') }}">{{ __('site.breadcrumb_cart') }}</a> / <span class="current">{{ __('site.checkout_title') }}</span>
     </div>
     <h1>{{ __('site.checkout_title') }}</h1>
     <div class="stepper">
@@ -46,9 +48,9 @@
     <div class="row g-4">
 
       <div class="col-lg-7">
-        <form id="checkoutForm" novalidate>
+        <form id="checkoutForm" novalidate onsubmit="return false;">
 
-          <!-- DATA PEMBELI -->
+          <!-- 1. DATA PEMBELI & ALAMAT -->
           <div class="form-card">
             <h3><span class="step-num">1</span> {{ __('site.checkout_buyer_data') }}</h3>
 
@@ -77,66 +79,64 @@
               <div class="error-msg" id="addressError">{{ __('site.err_address_required') }}</div>
             </div>
 
-            <div class="form-row" style="margin-bottom:0;">
+            <!-- PROVINSI & KOTA RAJAONGKIR -->
+            <div class="form-row">
+              <div>
+                <label class="form-label-trendup">{{ __('site.label_province') }}</label>
+                <select class="form-control-trendup" id="buyerProvince" onchange="onProvinceChange()">
+                  <option value="">{{ __('site.placeholder_province') }}</option>
+                  @foreach ($provinces as $prov)
+                    <option value="{{ $prov['id'] }}" data-name="{{ $prov['name'] }}">{{ $prov['name'] }}</option>
+                  @endforeach
+                </select>
+                <div class="error-msg" id="provinceError">{{ __('site.err_province_required') }}</div>
+              </div>
               <div>
                 <label class="form-label-trendup">{{ __('site.label_city') }}</label>
-                <div class="city-switch-dropdown" id="citySwitchDropdown">
-                  <button type="button" class="form-control-trendup city-switch-btn" id="buyerCity">
-                    <span id="buyerCityLabel" class="city-placeholder-text">{{ __('site.placeholder_city') }}</span>
-                    <i class="fa-solid fa-chevron-down"></i>
-                  </button>
-                  <ul class="city-switch-menu" id="citySwitchMenu">
-                    <li data-value="Jakarta">Jakarta</li>
-                    <li data-value="Bandung">Bandung</li>
-                    <li data-value="Surabaya">Surabaya</li>
-                    <li data-value="Malang">Malang</li>
-                    <li data-value="Sidoarjo">Sidoarjo</li>
-                    <li data-value="Blitar">Blitar</li>
-                    <li data-value="Semarang">Semarang</li>
-                    <li data-value="Bogor">Bogor</li>
-                    <li data-value="Yogyakarta">Yogyakarta</li>
-                    <li data-value="Medan">Medan</li>
-                  </ul>
-                </div>
+                <select class="form-control-trendup" id="buyerCity" onchange="onCityChange()" disabled>
+                  <option value="">{{ __('site.placeholder_city') }}</option>
+                </select>
                 <div class="error-msg" id="cityError">{{ __('site.err_city_required') }}</div>
               </div>
-              <div>
-                <label class="form-label-trendup">{{ __('site.label_zip') }}</label>
-                <input type="text" class="form-control-trendup" id="buyerZip" placeholder="{{ __('site.placeholder_zip') }}">
-                <div class="error-msg" id="zipError">{{ __('site.err_zip_required') }}</div>
-              </div>
+            </div>
+
+            <div class="mb-field" style="margin-bottom:0;">
+              <label class="form-label-trendup">{{ __('site.label_zip') }}</label>
+              <input type="text" class="form-control-trendup" id="buyerZip" placeholder="{{ __('site.placeholder_zip') }}">
+              <div class="error-msg" id="zipError">{{ __('site.err_zip_required') }}</div>
             </div>
           </div>
 
-          <!-- METODE PEMBAYARAN -->
-          <div class="form-card">
-            <h3><span class="step-num">2</span> {{ __('site.checkout_payment_method') }}</h3>
+          <!-- 2. PILIH KURIR & ONGKIR (RAJAONGKIR) -->
+          <div class="form-card" id="shippingCard">
+            <h3><span class="step-num">2</span> {{ __('site.checkout_shipping_method') }}</h3>
+            
+            <div class="mb-3">
+              <span class="origin-badge">
+                <i class="fa-solid fa-store"></i> {{ __('site.shipping_origin_note', ['origin' => $originCityName]) }}
+              </span>
+            </div>
 
-            <div class="payment-option selected" data-value="Transfer Bank" onclick="selectPayment(this)">
-              <div class="radio-dot"></div>
-              <i class="fa-solid fa-building-columns"></i>
-              <div>
-                <div class="p-title">{{ __('site.pay_bank_transfer') }}</div>
-                <div class="p-sub">{{ __('site.pay_bank_transfer_sub') }}</div>
+            <div class="mb-3">
+              <label class="form-label-trendup">{{ __('site.label_courier') }}</label>
+              <div class="courier-selector">
+                @foreach ($couriers as $code => $name)
+                  <div class="courier-pill {{ $loop->first ? 'active' : '' }}" data-courier="{{ $code }}" onclick="selectCourier('{{ $code }}')">
+                    <i class="fa-solid {{ $code === 'pos' ? 'fa-envelope-open-text' : ($code === 'tiki' ? 'fa-paper-plane' : 'fa-truck-fast') }}"></i>
+                    <span>{{ $name }}</span>
+                  </div>
+                @endforeach
               </div>
             </div>
 
-            <div class="payment-option" data-value="E-Wallet" onclick="selectPayment(this)">
-              <div class="radio-dot"></div>
-              <i class="fa-solid fa-wallet"></i>
-              <div>
-                <div class="p-title">{{ __('site.pay_ewallet') }}</div>
-                <div class="p-sub">{{ __('site.pay_ewallet_sub') }}</div>
+            <div class="mb- field">
+              <label class="form-label-trendup">{{ __('site.label_shipping_service') }}</label>
+              <div id="shippingServicesList">
+                <div class="shipping-hint-box" id="shippingHintBox">
+                  <i class="fa-solid fa-location-dot"></i> {{ __('site.shipping_select_city_first') }}
+                </div>
               </div>
-            </div>
-
-            <div class="payment-option" data-value="COD" onclick="selectPayment(this)">
-              <div class="radio-dot"></div>
-              <i class="fa-solid fa-truck"></i>
-              <div>
-                <div class="p-title">{{ __('site.pay_cod') }}</div>
-                <div class="p-sub">{{ __('site.pay_cod_sub') }}</div>
-              </div>
+              <div class="error-msg" id="shippingServiceError">{{ __('site.err_shipping_service_required') }}</div>
             </div>
           </div>
 
@@ -153,10 +153,15 @@
             <span>{{ __('site.summary_subtotal') }}</span>
             <span id="subtotalVal">Rp 0</span>
           </div>
+
           <div class="summary-row">
-            <span>{{ __('site.summary_shipping') }}</span>
-            <span id="shippingVal">Rp {{ number_format($shippingFee, 0, ',', '.') }}</span>
+            <div>
+              <span>{{ __('site.summary_shipping') }}</span>
+              <div id="shippingCourierNote" style="font-size:12px;color:var(--cool-gray);font-weight:600;">Belum dipilih</div>
+            </div>
+            <span id="shippingVal">Rp 0</span>
           </div>
+
           <div class="summary-row total">
             <span>{{ __('site.checkout_total') }}</span>
             <span id="totalVal">Rp 0</span>
@@ -179,30 +184,40 @@
 const I18N = {
   processing: @json(__('site.checkout_processing')),
   confirmBtn: @json(__('site.checkout_confirm_btn')),
+  selectCityFirst: @json(__('site.shipping_select_city_first')),
+  loadingServices: @json(__('site.shipping_loading_services')),
+  noServices: @json(__('site.shipping_no_services')),
 };
 
-const SHIPPING_FEE = {{ $shippingFee }};
 const CSRF_TOKEN = document.querySelector('meta[name="csrf-token"]').content;
 
-// Keranjang asli, dibaca dari localStorage (diisi lewat tombol "Add to Cart"
-// di halaman beranda/shop/produk).
+// Keranjang dibaca dari localStorage
 const cart = JSON.parse(localStorage.getItem("trendup_cart") || "[]");
 
-let selectedPaymentMethod = "Transfer Bank";
+const selectedPaymentMethod = "Midtrans";
+let selectedCourier = "jne";
+let selectedShippingService = null;
+let selectedShippingFee = 0;
 
-function formatRupiah(num){ return "Rp " + num.toLocaleString("id-ID"); }
+function formatRupiah(num){
+  return "Rp " + Number(num || 0).toLocaleString("id-ID");
+}
 
 function renderSummary(){
   const container = document.getElementById("summaryItems");
 
   if(cart.length === 0){
-    container.innerHTML = `<p style="color:var(--cool-gray);">Keranjang kamu masih kosong. <a href="{{ route('shop') }}">Belanja dulu yuk</a>.</p>`;
+    container.innerHTML = `<p style="color:var(--cool-gray);">Keranjang kamu masih kosong. <a href="{{ route('shop') }}" style="color:var(--jet);font-weight:700;text-decoration:underline;">Belanja dulu yuk</a>.</p>`;
     document.getElementById("confirmBtn").disabled = true;
+    document.getElementById("subtotalVal").textContent = "Rp 0";
+    document.getElementById("shippingVal").textContent = "Rp 0";
+    document.getElementById("totalVal").textContent = "Rp 0";
+    return;
   }
 
-  container.innerHTML += cart.map(item => `
+  container.innerHTML = cart.map(item => `
     <div class="summary-item">
-      <div class="thumb">${item.img ? `<img src="${item.img}" alt="${item.name}">` : `<i class="${item.icon}"></i>`}</div>
+      <div class="thumb">${item.img ? `<img src="${item.img}" alt="${item.name}">` : `<i class="${item.icon || 'fa-solid fa-box'}"></i>`}</div>
       <div>
         <div class="name">${item.name}</div>
         <div class="meta">x${item.qty}</div>
@@ -211,63 +226,246 @@ function renderSummary(){
     </div>
   `).join("");
 
-  const subtotal = cart.reduce((a,b)=> a + (b.price*b.qty), 0);
-  const total = cart.length ? subtotal + SHIPPING_FEE : 0;
+  const subtotal = cart.reduce((a, b) => a + (b.price * b.qty), 0);
+  const total = subtotal + selectedShippingFee;
+
   document.getElementById("subtotalVal").textContent = formatRupiah(subtotal);
-  document.getElementById("shippingVal").textContent = formatRupiah(cart.length ? SHIPPING_FEE : 0);
+  document.getElementById("shippingVal").textContent = formatRupiah(selectedShippingFee);
   document.getElementById("totalVal").textContent = formatRupiah(total);
+
+  const courierNoteEl = document.getElementById("shippingCourierNote");
+  if (selectedShippingService) {
+    courierNoteEl.textContent = `${selectedShippingService.courier_name} - ${selectedShippingService.service}`;
+    courierNoteEl.style.color = "var(--jet)";
+  } else {
+    courierNoteEl.textContent = "Belum dipilih";
+    courierNoteEl.style.color = "var(--cool-gray)";
+  }
 }
 
-// ===== CITY DROPDOWN (sama pola dgn language switcher) =====
-const citySwitchDropdown = document.getElementById("citySwitchDropdown");
-const buyerCityBtn = document.getElementById("buyerCity");
-const buyerCityLabel = document.getElementById("buyerCityLabel");
-const citySwitchMenu = document.getElementById("citySwitchMenu");
-if (citySwitchDropdown && buyerCityBtn) {
-  buyerCityBtn.value = "";
-  buyerCityBtn.addEventListener("click", (e) => {
-    e.stopPropagation();
-    citySwitchDropdown.classList.toggle("open");
-  });
-  citySwitchMenu.querySelectorAll("li").forEach(li => {
-    li.addEventListener("click", () => {
-      const city = li.dataset.value;
-      buyerCityBtn.value = city;
-      buyerCityLabel.textContent = city;
-      buyerCityLabel.classList.remove("city-placeholder-text");
-      buyerCityBtn.classList.remove("error");
-      document.getElementById("cityError").classList.remove("show");
-      citySwitchDropdown.classList.remove("open");
+// ===== 1. PILIH PROVINSI (LOAD KOTA VIA AJAX) =====
+async function onProvinceChange(){
+  const provSelect = document.getElementById("buyerProvince");
+  const citySelect = document.getElementById("buyerCity");
+  const provId = provSelect.value;
+
+  citySelect.innerHTML = `<option value="">${I18N.loadingServices}</option>`;
+  citySelect.disabled = true;
+  document.getElementById("provinceError").classList.remove("show");
+  provSelect.classList.remove("error");
+
+  // Reset ongkir & layanan
+  resetShippingServices();
+
+  if(!provId){
+    citySelect.innerHTML = `<option value="">{{ __('site.placeholder_city') }}</option>`;
+    return;
+  }
+
+  try {
+    const res = await fetch(`{{ url('/checkout/cities') }}/${provId}`);
+    const json = await res.json();
+    const cities = json.data || [];
+
+    let html = `<option value="">{{ __('site.placeholder_city') }}</option>`;
+    cities.forEach(c => {
+      html += `<option value="${c.id}" data-name="${c.name}" data-postal="${c.postal_code || ''}">${c.name}</option>`;
     });
-  });
-  document.addEventListener("click", (e) => {
-    if (!citySwitchDropdown.contains(e.target)) {
-      citySwitchDropdown.classList.remove("open");
+
+    citySelect.innerHTML = html;
+    citySelect.disabled = false;
+  } catch (err) {
+    console.error("Gagal memuat daftar kota:", err);
+    citySelect.innerHTML = `<option value="">Gagal memuat kota. Coba lagi.</option>`;
+  }
+}
+
+// ===== 2. PILIH KOTA (HITUNG ONGKIR RAJAONGKIR) =====
+function onCityChange(){
+  const citySelect = document.getElementById("buyerCity");
+  const opt = citySelect.options[citySelect.selectedIndex];
+  document.getElementById("cityError").classList.remove("show");
+  citySelect.classList.remove("error");
+
+  if(opt && opt.dataset.postal){
+    const zipInput = document.getElementById("buyerZip");
+    if(!zipInput.value.trim()){
+      zipInput.value = opt.dataset.postal;
+      document.getElementById("zipError").classList.remove("show");
+      zipInput.classList.remove("error");
+    }
+  }
+
+  calculateShippingCost();
+}
+
+// ===== 3. PILIH KURIR (JNE / POS / TIKI) =====
+function selectCourier(courier){
+  selectedCourier = courier;
+  document.querySelectorAll(".courier-pill").forEach(pill => {
+    if(pill.dataset.courier === courier){
+      pill.classList.add("active");
+    } else {
+      pill.classList.remove("active");
     }
   });
+
+  calculateShippingCost();
 }
 
-function selectPayment(el){
-  document.querySelectorAll(".payment-option").forEach(o => o.classList.remove("selected"));
+function resetShippingServices(){
+  selectedShippingService = null;
+  selectedShippingFee = 0;
+  document.getElementById("shippingServicesList").innerHTML = `
+    <div class="shipping-hint-box" id="shippingHintBox">
+      <i class="fa-solid fa-location-dot"></i> ${I18N.selectCityFirst}
+    </div>
+  `;
+  renderSummary();
+}
+
+// ===== 4. HITUNG ONGKIR DARI RAJAONGKIR =====
+let costAbortController = null;
+
+async function calculateShippingCost(){
+  const citySelect = document.getElementById("buyerCity");
+  const cityId = citySelect ? citySelect.value : "";
+  const servicesContainer = document.getElementById("shippingServicesList");
+
+  if(!cityId){
+    resetShippingServices();
+    return;
+  }
+
+  if(cart.length === 0){
+    return;
+  }
+
+  // Tampilkan loading spinner
+  servicesContainer.innerHTML = `
+    <div class="shipping-loading-box">
+      <i class="fa-solid fa-spinner fa-spin me-2"></i> ${I18N.loadingServices}
+    </div>
+  `;
+
+  if(costAbortController){
+    costAbortController.abort();
+  }
+  costAbortController = new AbortController();
+
+  try {
+    const res = await fetch("{{ route('checkout.shipping-cost') }}", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-CSRF-TOKEN": CSRF_TOKEN,
+        "Accept": "application/json",
+      },
+      signal: costAbortController.signal,
+      body: JSON.stringify({
+        city_id: cityId,
+        courier: selectedCourier,
+        items: cart,
+      }),
+    });
+
+    const data = await res.json();
+    const costs = data.costs || [];
+
+    if(costs.length === 0){
+      servicesContainer.innerHTML = `
+        <div class="shipping-hint-box" style="color:#d33;">
+          <i class="fa-solid fa-circle-exclamation"></i> ${I18N.noServices}
+        </div>
+      `;
+      selectedShippingService = null;
+      selectedShippingFee = 0;
+      renderSummary();
+      return;
+    }
+
+    // Render daftar layanan pengiriman
+    servicesContainer.innerHTML = costs.map((item, idx) => `
+      <div class="shipping-service-card ${idx === 0 ? 'selected' : ''}" 
+           data-service="${item.service}" 
+           data-courier="${item.courier}" 
+           data-courier-name="${item.courier_name}" 
+           data-fee="${item.cost}" 
+           data-desc="${item.description}" 
+           data-etd="${item.etd}" 
+           onclick="selectShippingService(this)">
+        <div class="radio-dot"></div>
+        <div class="flex-grow-1">
+          <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <span class="service-name">${item.courier_name} &bull; ${item.service}</span>
+            <span class="service-price">${formatRupiah(item.cost)}</span>
+          </div>
+          <div class="service-desc">${item.description} &bull; Estimasi tiba: ${item.etd}</div>
+        </div>
+      </div>
+    `).join("");
+
+    // Otomatis pilih layanan pertama
+    const firstOption = costs[0];
+    selectedShippingService = {
+      courier: firstOption.courier,
+      courier_name: firstOption.courier_name,
+      service: firstOption.service,
+      cost: firstOption.cost,
+    };
+    selectedShippingFee = firstOption.cost;
+
+    document.getElementById("shippingServiceError").classList.remove("show");
+    renderSummary();
+
+  } catch (err) {
+    if(err.name === 'AbortError') return;
+    console.error("Gagal menghitung ongkos kirim:", err);
+    servicesContainer.innerHTML = `
+      <div class="shipping-hint-box" style="color:#d33;">
+        <i class="fa-solid fa-triangle-exclamation"></i> Gagal menghubungi RajaOngkir. Coba kurir lain atau ulangi sesaat lagi.
+      </div>
+    `;
+  }
+}
+
+// ===== 5. KLIK OPSI LAYANAN ONGKIR =====
+function selectShippingService(el){
+  document.querySelectorAll(".shipping-service-card").forEach(c => c.classList.remove("selected"));
   el.classList.add("selected");
-  selectedPaymentMethod = el.dataset.value;
+
+  selectedShippingService = {
+    courier: el.dataset.courier,
+    courier_name: el.dataset.courierName,
+    service: el.dataset.service,
+    cost: parseInt(el.dataset.fee, 10),
+  };
+  selectedShippingFee = selectedShippingService.cost;
+
+  document.getElementById("shippingServiceError").classList.remove("show");
+  renderSummary();
 }
 
 function isValidEmail(email){ return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email); }
 function isValidPhone(phone){ return /^[0-9]{10,14}$/.test(phone); }
 
+// ===== 6. SUBMIT PESANAN KE BACKEND =====
 function submitOrder(){
   if(cart.length === 0){
     document.getElementById("summaryItems").scrollIntoView({behavior:"smooth", block:"start"});
     return;
   }
 
+  const provSelect = document.getElementById("buyerProvince");
+  const citySelect = document.getElementById("buyerCity");
+
   const fields = [
     {input: document.getElementById("buyerName"), errId:"nameError", valid: v => v.trim().length >= 3},
     {input: document.getElementById("buyerPhone"), errId:"phoneError", valid: isValidPhone},
     {input: document.getElementById("buyerEmail"), errId:"emailError", valid: isValidEmail},
     {input: document.getElementById("buyerAddress"), errId:"addressError", valid: v => v.trim().length >= 10},
-    {input: document.getElementById("buyerCity"), errId:"cityError", valid: v => v.trim().length >= 2},
+    {input: provSelect, errId:"provinceError", valid: v => Boolean(v)},
+    {input: citySelect, errId:"cityError", valid: v => Boolean(v)},
     {input: document.getElementById("buyerZip"), errId:"zipError", valid: v => v.trim().length >= 4},
   ];
 
@@ -285,22 +483,38 @@ function submitOrder(){
     }
   });
 
+  if(!selectedShippingService || selectedShippingFee < 0){
+    document.getElementById("shippingServiceError").classList.add("show");
+    valid = false;
+  } else {
+    document.getElementById("shippingServiceError").classList.remove("show");
+  }
+
   if(!valid){
     document.getElementById("checkoutForm").scrollIntoView({behavior:"smooth", block:"start"});
     return;
   }
+
+  const selectedProvOption = provSelect.options[provSelect.selectedIndex];
+  const selectedCityOption = citySelect.options[citySelect.selectedIndex];
 
   const btn = document.getElementById("confirmBtn");
   btn.disabled = true;
   btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> ' + I18N.processing;
 
   const payload = {
-    name: document.getElementById("buyerName").value,
-    phone: document.getElementById("buyerPhone").value,
-    email: document.getElementById("buyerEmail").value,
-    address: document.getElementById("buyerAddress").value,
-    city: document.getElementById("buyerCity").value,
-    zip: document.getElementById("buyerZip").value,
+    name: document.getElementById("buyerName").value.trim(),
+    phone: document.getElementById("buyerPhone").value.trim(),
+    email: document.getElementById("buyerEmail").value.trim(),
+    address: document.getElementById("buyerAddress").value.trim(),
+    province: selectedProvOption.dataset.name || selectedProvOption.text,
+    province_id: parseInt(provSelect.value, 10),
+    city: selectedCityOption.dataset.name || selectedCityOption.text,
+    city_id: parseInt(citySelect.value, 10),
+    zip: document.getElementById("buyerZip").value.trim(),
+    courier: selectedShippingService.courier,
+    courier_service: selectedShippingService.service,
+    shipping_fee: selectedShippingFee,
     payment_method: selectedPaymentMethod,
     items: cart.map(item => ({
       id: item.id,
@@ -335,7 +549,25 @@ function submitOrder(){
   })
   .then(data => {
     localStorage.removeItem("trendup_cart");
-    window.location.href = data.redirect;
+
+    if (data.snap_token) {
+      window.snap.pay(data.snap_token, {
+        onSuccess: function(result) {
+          window.location.href = data.redirect;
+        },
+        onPending: function(result) {
+          window.location.href = data.redirect;
+        },
+        onError: function(result) {
+          window.location.href = data.redirect;
+        },
+        onClose: function() {
+          window.location.href = data.redirect;
+        }
+      });
+    } else {
+      window.location.href = data.redirect;
+    }
   })
   .catch(err => {
     btn.disabled = false;

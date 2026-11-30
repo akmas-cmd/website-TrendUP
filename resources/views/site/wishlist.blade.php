@@ -15,7 +15,18 @@
 <nav class="navbar-trendup">
   <div class="container d-flex align-items-center justify-content-between flex-wrap gap-3">
     <a href="{{ route('home') }}" class="brand-logo">TREND<span>UP</span></a>
+
+    <div class="nav-links d-none d-lg-flex">
+      <a href="{{ route('home') }}">{{ __('site.nav_home') }}</a>
+      <a href="{{ route('shop') }}">{{ __('site.nav_shop') }}</a>
+      <a href="{{ route('home') }}#categories">{{ __('site.nav_categories') }}</a>
+      <a href="{{ route('contact') }}">{{ __('site.nav_contact') }}</a>
+    </div>
+
     <div class="d-flex align-items-center gap-3">
+      <a href="{{ route('wishlist') }}" class="icon-btn" style="text-decoration:none;">
+        <i class="fa-solid fa-heart"></i>
+      </a>
       <button class="icon-btn" data-bs-toggle="offcanvas" data-bs-target="#cartOffcanvas">
         <i class="fa-solid fa-cart-shopping"></i>
         <span class="cart-count" id="cartCount">0</span>
@@ -157,23 +168,64 @@ function saveCart(list){
   localStorage.setItem("trendup_cart", JSON.stringify(list));
 }
 
+function catLabel(key){
+  const map = {
+    "jam-tangan": @json(__('site.cat_jam_tangan')),
+    "jam-dinding": @json(__('site.cat_jam_dinding')),
+    "jam-beker": @json(__('site.cat_jam_beker')),
+    "baju": @json(__('site.cat_baju')),
+    "sepatu": @json(__('site.cat_sepatu')),
+    "celana": @json(__('site.cat_celana')),
+    "jaket": @json(__('site.cat_jaket')),
+  };
+  return map[key] || (key ? key.replace(/-/g, " ") : "");
+}
+
+function starsHtml(rating){
+  let html = "";
+  for(let i = 1; i <= 5; i++){
+    if(rating >= i) html += '<i class="fa-solid fa-star"></i>';
+    else if(rating >= i - 0.5) html += '<i class="fa-solid fa-star-half-stroke"></i>';
+    else html += '<i class="fa-regular fa-star"></i>';
+  }
+  return html;
+}
+
+function goToDetail(id){
+  window.location.href = `{{ route('product.detail') }}?id=${id}`;
+}
+
 function wishlistCard(p){
+  const badgeHtml = p.badge
+    ? `<span class="badge-product ${p.badge === 'NEW' ? 'badge-new' : 'badge-sale'}">${p.badge}</span>`
+    : "";
   const imgHtml = p.img
     ? `<img src="${p.img}" alt="${p.name}" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
        <i class="${p.icon}" style="display:none;"></i>`
     : `<i class="${p.icon}"></i>`;
+  const rating = p.rating || 0;
+  const stock = Number(p.stock ?? 0);
   return `
     <div class="col-6 col-md-4 col-lg-3">
-      <div class="wishlist-card">
-        <button class="remove-heart" onclick="removeWishlist(${p.id})" title="Hapus dari wishlist">
-          <i class="fa-solid fa-xmark"></i>
+      <div class="wishlist-card" onclick="goToDetail(${p.id})">
+        <div class="wishlist-img">
+          ${badgeHtml}
+          ${imgHtml}
+        </div>
+        <button class="remove-heart" onclick="event.stopPropagation(); removeWishlist(${p.id})" title="${I18N.removeTitle}">
+          <i class="fa-solid fa-heart"></i>
         </button>
-        <div class="wishlist-img">${imgHtml}</div>
         <div class="wishlist-info">
-          <div class="wishlist-cat">${p.cat || ""}</div>
+          <div class="wishlist-cat">${catLabel(p.cat)}</div>
           <div class="wishlist-name">${p.name}</div>
+          <div class="rating-row">
+            <span class="stars">${starsHtml(rating)}</span>
+            <span class="rating-text">${rating.toFixed(1)}${p.reviewCount ? ` (${p.reviewCount})` : ''}</span>
+          </div>
           <div class="wishlist-price">${formatRupiah(p.price)}</div>
-          <button class="btn-addcart" onclick="addToCartFromWishlist(${p.id}, this)">Add to Cart</button>
+          <div class="stock-row" style="font-size:11.5px;font-weight:600;margin:4px 0 0;color:${stock > 0 ? 'var(--cool-gray)' : '#e0245e'};">
+            ${stock > 0 ? `Stok: ${stock}` : 'Stok habis'}
+          </div>
         </div>
       </div>
     </div>

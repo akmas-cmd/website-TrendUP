@@ -103,11 +103,29 @@ class LaporanController extends Controller
             : $item->name
         )->implode(', ');
 
+        $itemDetails = $o->items->map(function ($item) {
+            $itemCat = ($item->product && $item->product->category)
+                ? $this->categoryLabel($item->product->category)
+                : 'Lainnya';
+
+            return [
+                'name' => $item->name,
+                'cat' => $itemCat,
+                'qty' => (int) $item->qty,
+                'price' => (int) $item->price,
+                'subtotal' => (int) ($item->price * $item->qty),
+                'icon' => $item->icon ?: ($item->product?->icon ?: 'fa-solid fa-box'),
+            ];
+        })->values()->all();
+
         return [
             'id' => $o->order_number,
             'date' => $o->created_at->format('Y-m-d'),
+            'time' => $o->created_at->format('H:i'),
+            'customer' => $o->name,
             'cat' => $cat,
             'items' => $items,
+            'itemDetails' => $itemDetails,
             'total' => $o->total,
         ];
     }

@@ -46,7 +46,9 @@ class TrackingController extends Controller
                 'status' => $order->status,
                 'name' => $order->name,
                 'phone' => $order->phone,
-                'address' => $order->address.', '.$order->city.' '.$order->zip,
+                'address' => $order->address.', '.$order->city.($order->province ? ', '.$order->province : '').' '.$order->zip,
+                'courier' => $order->courier ? ($order->courier.' - '.$order->courier_service) : null,
+                'shipping_fee' => $order->shipping_fee,
                 'items' => $order->items->map(fn ($item) => [
                     'name' => $item->name,
                     'qty' => $item->qty,

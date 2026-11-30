@@ -23,30 +23,72 @@ a{text-decoration:none;}
 .navbar-trendup{
   background:var(--white);
   border-bottom:2px solid var(--jet);
-  padding:14px 0;
+  padding:16px 0;
   position:sticky;
   top:0;
   z-index:1000;
 }
 .brand-logo{
   font-family:'Anton', sans-serif;
-  font-size:28px;
-  letter-spacing:1px;
+  font-size:22px;
+  letter-spacing:0.5px;
   color:var(--jet);
 }
 .brand-logo span{
   color:var(--lime);
 }
+.nav-links a{
+  color:var(--jet);
+  font-weight:600;
+  font-size:12px;
+  text-transform:uppercase;
+  letter-spacing:0.5px;
+  margin:0 10px;
+  position:relative;
+  padding-bottom:3px;
+}
+.nav-links a:hover, .nav-links a.active{color:var(--jet);}
+.nav-links a::after{
+  content:"";
+  position:absolute;
+  left:0; bottom:0;
+  width:0%; height:2px;
+  background:var(--lime);
+  transition:width .25s ease;
+}
+.nav-links a:hover::after, .nav-links a.active::after{width:100%;}
+.icon-btn{
+  width:36px;height:36px;
+  border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  background:var(--jet);
+  color:var(--white);
+  position:relative;
+  border:none;
+  transition:background .15s ease, color .15s ease;
+}
+.icon-btn:hover{background:var(--lime);color:var(--jet);}
+.cart-count{
+  position:absolute;
+  top:-3px; right:-3px;
+  background:var(--lime);
+  color:var(--jet);
+  font-size:10px;
+  font-weight:800;
+  width:16px;height:16px;
+  border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+}
 .btn-login{
-  height:42px;
+  height:36px;
   line-height:1;
   background:var(--jet);
   color:var(--white)!important;
   border:none;
-  padding:9px 22px;
+  padding:7px 16px;
   border-radius:999px;
   font-weight:700;
-  font-size:14px;
+  font-size:12px;
   text-transform:uppercase;
   transition:background .15s ease, color .15s ease;
   display:inline-flex!important;
@@ -62,13 +104,13 @@ a{text-decoration:none;}
   align-items:center;
   background:var(--jet);
   border-radius:999px;
-  padding:4px;
+  padding:3px;
   gap:2px;
 }
 .lang-switch-option{
-  padding:7px 14px;
+  padding:6px 12px;
   border-radius:999px;
-  font-size:12px;
+  font-size:11px;
   font-weight:700;
   text-transform:uppercase;
   letter-spacing:.5px;
@@ -138,7 +180,7 @@ a{text-decoration:none;}
 .breadcrumb-trendup a:hover{color:var(--lime);}
 .breadcrumb-trendup .current{color:var(--lime);}
 .page-header h1{font-size:42px;margin-top:8px;}
-.page-header p{color:var(--cool-gray);font-size:14px;margin-top:8px;max-width:560px;}
+.page-header p{color:#CCCCCC;font-size:14px;margin-top:8px;max-width:560px;}
 
 .section-pad{padding:50px 0 90px;}
 
