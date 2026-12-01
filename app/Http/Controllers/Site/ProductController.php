@@ -28,12 +28,17 @@ class ProductController extends Controller
             ? $reviews->firstWhere('user_id', $request->user()->id)
             : null;
 
+        $isWished = $request->user()
+            ? $request->user()->wishlists()->where('product_id', $product->id)->exists()
+            : false;
+
         return view('site.rolex', [
             'product' => $product,
             'reviews' => $reviews,
             'reviewCount' => $reviewCount,
             'avgRating' => $avgRating,
             'myReview' => $myReview,
+            'isWished' => $isWished,
         ]);
     }
 }

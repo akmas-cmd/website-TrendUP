@@ -265,10 +265,52 @@ const products = @json($productsData);
 const bestsellers = @json($bestsellersData);
 
 // Wishlist: daftar id produk yang sudah di-wishlist user yang sedang login.
-const wishlistIds = @json($wishlistIds);
+let wishlistIds = (@json($wishlistIds)).map(Number);
 const IS_LOGGED_IN = @json(auth()->check());
 const LOGIN_URL = "{{ route('login') }}";
+const WISHLIST_IDS_URL = "{{ route('wishlist.ids') }}";
+const WISHLIST_SYNC_KEY = "trendup_wishlist_sync";
 const CSRF_TOKEN = document.querySelector('meta[name="csrf-token"]').content;
+
+function applyWishlistButtonState(btn, wished){
+  const icon = btn.querySelector("i");
+  btn.classList.toggle("active", wished);
+  if(icon){
+    icon.classList.toggle("fa-solid", wished);
+    icon.classList.toggle("fa-regular", !wished);
+    icon.style.color = wished ? "#e0245e" : "#333";
+  }
+}
+
+function updateWishlistUI(){
+  document.querySelectorAll("[data-wishlist-id]").forEach(btn => {
+    const pid = Number(btn.dataset.wishlistId);
+    applyWishlistButtonState(btn, wishlistIds.includes(pid));
+  });
+}
+
+function notifyWishlistChanged(){
+  try {
+    localStorage.setItem(WISHLIST_SYNC_KEY, Date.now().toString());
+  } catch (e) {}
+}
+
+function syncWishlistState(){
+  if(!IS_LOGGED_IN) return;
+  fetch(WISHLIST_IDS_URL, {
+    headers: { "Accept": "application/json" },
+    cache: "no-store",
+  })
+  .then(res => {
+    if(!res.ok) throw new Error();
+    return res.json();
+  })
+  .then(data => {
+    wishlistIds = Array.isArray(data.ids) ? data.ids.map(Number) : [];
+    updateWishlistUI();
+  })
+  .catch(() => {});
+}
 
 function toggleWishlist(id, btn){
   if(!IS_LOGGED_IN){
@@ -276,30 +318,29 @@ function toggleWishlist(id, btn){
     return;
   }
 
-  const icon = btn.querySelector("i");
+  const pid = Number(id);
   const isActive = btn.classList.contains("active");
   const method = isActive ? "DELETE" : "POST";
 
-  fetch(`/wishlist/${id}`, {
+  fetch(`/wishlist/${pid}`, {
     method: method,
     headers: {
       "X-CSRF-TOKEN": CSRF_TOKEN,
       "Accept": "application/json",
     },
   })
-  .then(res => res.json())
+  .then(res => {
+    if(!res.ok) throw new Error();
+    return res.json();
+  })
   .then(() => {
     if(isActive){
-      btn.classList.remove("active");
-      icon.classList.remove("fa-solid");
-      icon.classList.add("fa-regular");
-      icon.style.color = "#333";
-    } else {
-      btn.classList.add("active");
-      icon.classList.remove("fa-regular");
-      icon.classList.add("fa-solid");
-      icon.style.color = "#e0245e";
+      wishlistIds = wishlistIds.filter(wid => wid !== pid);
+    } else if(!wishlistIds.includes(pid)){
+      wishlistIds.push(pid);
     }
+    updateWishlistUI();
+    notifyWishlistChanged();
   })
   .catch(() => {
     showToast("Gagal memperbarui wishlist, coba lagi.");
@@ -381,7 +422,7 @@ function productCard(p){
           ${badgeHtml}
           ${imgHtml}
         </div>
-        <button class="wishlist-toggle-btn ${wished ? 'active' : ''}" onclick="event.stopPropagation(); toggleWishlist(${p.id}, this)" title="Wishlist" style="position:absolute;top:10px;right:10px;width:36px;height:36px;border-radius:50%;border:none;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.15);z-index:2;">
+        <button class="wishlist-toggle-btn ${wished ? 'active' : ''}" data-wishlist-id="${p.id}" onclick="event.stopPropagation(); toggleWishlist(${p.id}, this)" title="Wishlist" style="position:absolute;top:10px;right:10px;width:36px;height:36px;border-radius:50%;border:none;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.15);z-index:2;">
           <i class="${wished ? 'fa-solid' : 'fa-regular'} fa-heart" style="color:${wished ? '#e0245e' : '#333'};"></i>
         </button>
         <div class="product-info">
@@ -507,7 +548,7 @@ function showToast(msg){
   setTimeout(()=> toast.classList.remove("show"), 2000);
 }
 
-// Sinkronkan cart antar tab/halaman yang terbuka bersamaan
+// Sinkronkan cart dan wishlist antar tab/halaman atau saat kembali lewat tombol Back (bfcache)
 window.addEventListener("storage", (e) => {
   if(e.key === CART_KEY){
     try {
@@ -516,6 +557,21 @@ window.addEventListener("storage", (e) => {
       cart = [];
     }
     updateCartUI();
+  }
+  if(e.key === WISHLIST_SYNC_KEY){
+    syncWishlistState();
+  }
+});
+
+window.addEventListener("pageshow", (e) => {
+  if(e.persisted){
+    syncWishlistState();
+  }
+});
+
+document.addEventListener("visibilitychange", () => {
+  if(document.visibilityState === "visible"){
+    syncWishlistState();
   }
 });
 

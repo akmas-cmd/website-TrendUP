@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="csrf-token" content="{{ csrf_token() }}">
 <title>{{ $product->name }} — {{ __('site.pd_title_suffix') }}</title>
 <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.3/css/bootstrap.min.css" rel="stylesheet">
 <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
@@ -155,7 +156,9 @@
               — <span id="totalPriceLabel">Rp {{ number_format($product->price, 0, ',', '.') }}</span>
             @endif
           </button>
-          <button class="btn-wishlist" onclick="toggleWishlist(this)"><i class="fa-regular fa-heart"></i></button>
+          <button class="btn-wishlist {{ $isWished ? 'active' : '' }}" id="wishlistBtn" onclick="toggleWishlist(this)">
+            <i class="{{ $isWished ? 'fa-solid' : 'fa-regular' }} fa-heart"></i>
+          </button>
         </div>
 
         <div class="trust-badges">
@@ -414,51 +417,90 @@ const productIcon = @json($product->icon ?? 'fa-solid fa-box');
 const productImage = @json($product->image ?? null);
 const productStock = {{ $product->stock }};
 
-function getWishlist(){
-  return JSON.parse(localStorage.getItem("trendup_wishlist") || "[]");
+const IS_LOGGED_IN = @json(auth()->check());
+const LOGIN_URL = "{{ route('login') }}";
+const WISHLIST_IDS_URL = "{{ route('wishlist.ids') }}";
+const WISHLIST_SYNC_KEY = "trendup_wishlist_sync";
+const CSRF_TOKEN = document.querySelector('meta[name="csrf-token"]').content;
+let isWished = @json($isWished);
+
+function applyWishlistBtnState(wished){
+  const btn = document.getElementById("wishlistBtn");
+  if(!btn) return;
+  const icon = btn.querySelector("i");
+  btn.classList.toggle("active", wished);
+  if(icon){
+    icon.classList.toggle("fa-solid", wished);
+    icon.classList.toggle("fa-regular", !wished);
+  }
 }
-function saveWishlist(list){
-  localStorage.setItem("trendup_wishlist", JSON.stringify(list));
+
+function syncWishlistState(){
+  if(!IS_LOGGED_IN) return;
+  fetch(WISHLIST_IDS_URL, {
+    headers: { "Accept": "application/json" },
+    cache: "no-store",
+  })
+  .then(res => {
+    if(!res.ok) throw new Error();
+    return res.json();
+  })
+  .then(data => {
+    isWished = Array.isArray(data.ids) && data.ids.map(Number).includes(productId);
+    applyWishlistBtnState(isWished);
+  })
+  .catch(() => {});
 }
 
 function toggleWishlist(btn){
-  let wishlist = getWishlist();
-  const exists = wishlist.find(w => w.id === productId);
-  const icon = btn.querySelector("i");
-
-  if(exists){
-    wishlist = wishlist.filter(w => w.id !== productId);
-    btn.classList.remove("active");
-    icon.classList.remove("fa-solid");
-    icon.classList.add("fa-regular");
-    showToast(I18N.wishlistRemoved);
-  } else {
-    wishlist.push({
-      id: productId,
-      name: productName,
-      price: basePrice,
-      icon: productIcon,
-      cat: productCat
-    });
-    btn.classList.add("active");
-    icon.classList.remove("fa-regular");
-    icon.classList.add("fa-solid");
-    showToast(I18N.wishlistAdded);
+  if(!IS_LOGGED_IN){
+    window.location.href = LOGIN_URL;
+    return;
   }
-  saveWishlist(wishlist);
+
+  const method = isWished ? "DELETE" : "POST";
+
+  fetch(`/wishlist/${productId}`, {
+    method: method,
+    headers: {
+      "X-CSRF-TOKEN": CSRF_TOKEN,
+      "Accept": "application/json",
+    },
+  })
+  .then(res => {
+    if(!res.ok) throw new Error();
+    return res.json();
+  })
+  .then(() => {
+    isWished = !isWished;
+    applyWishlistBtnState(isWished);
+    try {
+      localStorage.setItem(WISHLIST_SYNC_KEY, Date.now().toString());
+    } catch (e) {}
+    showToast(isWished ? I18N.wishlistAdded : I18N.wishlistRemoved);
+  })
+  .catch(() => {
+    showToast("Gagal memperbarui wishlist, coba lagi.");
+  });
 }
 
-function initWishlistState(){
-  const wishlist = getWishlist();
-  const exists = wishlist.find(w => w.id === productId);
-  if(exists){
-    const btn = document.querySelector(".btn-wishlist");
-    const icon = btn.querySelector("i");
-    btn.classList.add("active");
-    icon.classList.remove("fa-regular");
-    icon.classList.add("fa-solid");
+window.addEventListener("pageshow", (e) => {
+  if(e.persisted){
+    syncWishlistState();
   }
-}
+});
+
+document.addEventListener("visibilitychange", () => {
+  if(document.visibilityState === "visible"){
+    syncWishlistState();
+  }
+});
+
+window.addEventListener("storage", (e) => {
+  if(e.key === WISHLIST_SYNC_KEY){
+    syncWishlistState();
+  }
+});
 
 document.querySelectorAll(".size-btn:not([disabled])").forEach(btn=>{
   btn.addEventListener("click", ()=>{
@@ -483,7 +525,6 @@ function showToast(msg){
   setTimeout(()=> toast.classList.remove("show"), 2000);
 }
 
-initWishlistState();
 updateCartUI();
 
 // Setelah submit ulasan, halaman di-redirect balik dengan #tab-review di URL

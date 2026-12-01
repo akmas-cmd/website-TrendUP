@@ -256,10 +256,16 @@ function removeWishlist(id){
       "Accept": "application/json",
     },
   })
-  .then(res => res.json())
+  .then(res => {
+    if(!res.ok) throw new Error();
+    return res.json();
+  })
   .then(() => {
     wishlistItems = wishlistItems.filter(w => w.id !== id);
     renderWishlist();
+    try {
+      localStorage.setItem("trendup_wishlist_sync", Date.now().toString());
+    } catch (e) {}
     showToast(`${item.name} dihapus dari wishlist`);
   })
   .catch(() => {
@@ -327,6 +333,18 @@ function showToast(msg){
   toast.classList.add("show");
   setTimeout(()=> toast.classList.remove("show"), 2000);
 }
+
+window.addEventListener("pageshow", (e) => {
+  if(e.persisted){
+    window.location.reload();
+  }
+});
+
+window.addEventListener("storage", (e) => {
+  if(e.key === "trendup_wishlist_sync"){
+    window.location.reload();
+  }
+});
 
 renderWishlist();
 updateCartUI();

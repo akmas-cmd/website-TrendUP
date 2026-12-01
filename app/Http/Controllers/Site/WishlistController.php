@@ -41,6 +41,15 @@ class WishlistController extends Controller
         ]);
     }
 
+    public function ids(Request $request): JsonResponse
+    {
+        $ids = $request->user()
+            ? $request->user()->wishlists()->pluck('product_id')->values()
+            : collect();
+
+        return response()->json(['ids' => $ids]);
+    }
+
     public function store(Request $request, Product $product): JsonResponse
     {
         Wishlist::firstOrCreate([

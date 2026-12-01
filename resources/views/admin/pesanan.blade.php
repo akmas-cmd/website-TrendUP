@@ -24,7 +24,7 @@
       <li><a href="{{ route('admin.produk') }}"><i class="fa-solid fa-box"></i> Produk</a></li>
       <li><a href="{{ route('admin.kategori') }}"><i class="fa-solid fa-tags"></i> Kategori</a></li>
       <li>
-        <a href="{{ route('admin.pesanan') }}">
+        <a href="{{ route('admin.pesanan') }}" class="active">
           <i class="fa-solid fa-receipt"></i> Pesanan
           @if($pendingOrdersBadge > 0)
             <span class="badge rounded-pill" style="background:var(--lime);color:var(--jet);font-size:10px;margin-left:auto;">{{ $pendingOrdersBadge }}</span>
@@ -33,6 +33,7 @@
 </li>
       <li><a href="{{ route('admin.pelanggan') }}"><i class="fa-solid fa-users"></i> Pelanggan</a></li>
       <li><a href="{{ route('admin.ulasan') }}"><i class="fa-solid fa-star"></i> Ulasan</a></li>
+      <li><a href="{{ route('admin.pesan') }}"><i class="fa-solid fa-envelope"></i> Pesan Masuk</a></li>
       <li><a href="{{ route('admin.laporan') }}"><i class="fa-solid fa-chart-line"></i> Laporan Penjualan</a></li>
     </ul>
 

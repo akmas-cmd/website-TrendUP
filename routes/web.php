@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\KategoriController;
 use App\Http\Controllers\Admin\LaporanController;
 use App\Http\Controllers\Admin\PelangganController;
 use App\Http\Controllers\Admin\PengaturanController;
+use App\Http\Controllers\Admin\PesanController;
 use App\Http\Controllers\Admin\PesananController;
 use App\Http\Controllers\Admin\ProdukController;
 use App\Http\Controllers\Admin\UlasanController as AdminUlasanController;
@@ -51,6 +52,8 @@ Route::get('/shop', [ShopController::class, 'index'])->name('shop');
 // Halaman asli memakai query string (?id=...) lewat JS, jadi rute ini dipertahankan
 // sama seperti aslinya (bukan {id} sebagai route parameter).
 Route::get('/produk-detail', [ProductController::class, 'show'])->name('product.detail');
+
+Route::get('/wishlist/ids', [WishlistController::class, 'ids'])->name('wishlist.ids');
 
 Route::get('/cart', [CartController::class, 'index'])->name('cart');
 
@@ -127,6 +130,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     Route::patch('/pelanggan/{user}/status', [PelangganController::class, 'toggleStatus'])->name('pelanggan.toggle-status');
     Route::get('/ulasan', [AdminUlasanController::class, 'index'])->name('ulasan');
     Route::delete('/ulasan/{review}', [AdminUlasanController::class, 'destroy'])->name('ulasan.destroy');
+    Route::get('/pesan', [PesanController::class, 'index'])->name('pesan');
+    Route::delete('/pesan/{contactMessage}', [PesanController::class, 'destroy'])->name('pesan.destroy');
     Route::get('/laporan', [LaporanController::class, 'index'])->name('laporan');
     Route::post('/laporan', [LaporanController::class, 'store'])->name('laporan.store');
     Route::delete('/laporan/{report}', [LaporanController::class, 'destroy'])->name('laporan.destroy');

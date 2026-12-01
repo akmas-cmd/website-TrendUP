@@ -33,6 +33,7 @@
       </li>
       <li><a href="{{ route('admin.pelanggan') }}"><i class="fa-solid fa-users"></i> Pelanggan</a></li>
       <li><a href="{{ route('admin.ulasan') }}"><i class="fa-solid fa-star"></i> Ulasan</a></li>
+      <li><a href="{{ route('admin.pesan') }}"><i class="fa-solid fa-envelope"></i> Pesan Masuk</a></li>
       <li><a href="{{ route('admin.laporan') }}"><i class="fa-solid fa-chart-line"></i> Laporan Penjualan</a></li>
     </ul>
 
